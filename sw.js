@@ -1,6 +1,6 @@
 // Uygulama dosyalarını telefonda saklar; internet yokken de açılır.
 // Dosyaları güncellediğinizde aşağıdaki sürüm numarasını bir artırın.
-const VERSION = 'butce-v1';
+const VERSION = 'butce-v2';
 const FILES = ['./', 'index.html', 'app.js', 'firebase.js', 'config.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png'];
 
 self.addEventListener('install', e => {

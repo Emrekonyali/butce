@@ -84,6 +84,7 @@ button.row:hover{background:var(--open)}
 label{display:block;font-size:14px;color:var(--mut);margin-top:14px}
 input,select{display:block;width:100%;margin-top:6px;font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:11px 12px;min-height:46px}
 #f-amt{font-size:28px;font-weight:500}
+#instHint{font-size:14px;color:var(--mut)}
 .rowf{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
 .tog{display:flex;align-items:center;gap:10px;color:var(--ink);font-size:16px;margin-top:16px}
 .tog input{width:22px;height:22px;min-height:0;margin:0;accent-color:var(--acc)}
@@ -137,7 +138,7 @@ input,select{display:block;width:100%;margin-top:6px;font:inherit;font-size:16px
   <div class="ticks" id="ticks"></div>
   <div class="figs">
     <div class="fig"><span class="lbl"><span class="dot" style="background:var(--inc)"></span>Gelir</span><strong id="gIn">₺0</strong></div>
-    <div class="fig"><span class="lbl"><span class="dot" style="background:var(--fix)"></span>Sabit gider</span><strong id="gFix">₺0</strong></div>
+    <div class="fig"><span class="lbl"><span class="dot" style="background:var(--fix)"></span>Sabit + taksit</span><strong id="gFix">₺0</strong></div>
     <div class="fig"><span class="lbl"><span class="dot" style="background:var(--acc)"></span>Değişken</span><strong id="gVar">₺0</strong></div>
   </div>
   <div class="note" id="gNote"></div>
@@ -155,7 +156,7 @@ input,select{display:block;width:100%;margin-top:6px;font:inherit;font-size:16px
   <form class="sheet" id="form" autocomplete="off">
     <h2 id="f-h">Yeni kayıt</h2>
     <div class="seg" id="f-kind"><button type="button" data-k="gider" class="on">Gider</button><button type="button" data-k="gelir">Gelir</button></div>
-    <label for="f-amt">Tutar (₺)</label>
+    <label for="f-amt" id="amtLbl">Tutar (₺)</label>
     <input id="f-amt" inputmode="decimal" placeholder="0">
     <label for="f-title">Açıklama</label>
     <input id="f-title" placeholder="Örn. Migros alışverişi" maxlength="60">
@@ -164,7 +165,13 @@ input,select{display:block;width:100%;margin-top:6px;font:inherit;font-size:16px
       <div id="dateBox"><label for="f-date">Tarih</label><input id="f-date" type="date"></div>
       <div id="dayBox" hidden><label for="f-day">Ayın kaçında</label><input id="f-day" type="number" min="1" max="31" inputmode="numeric"></div>
     </div>
+    <div class="rowf" id="instBox" hidden>
+      <div><label for="f-n">Taksit sayısı</label><input id="f-n" type="number" min="2" max="48" inputmode="numeric" value="3"></div>
+      <div><label for="f-from">İlk taksit ayı</label><input id="f-from" type="month"></div>
+    </div>
+    <div class="s" id="instHint" hidden style="margin-top:8px"></div>
     <label class="tog"><input type="checkbox" id="f-rec"> Sabit, her ay tekrarlanır</label>
+    <label class="tog" id="instTog"><input type="checkbox" id="f-inst"> Taksitli (toplam tutarı girin, aylara kendisi böler)</label>
     <div class="err" id="f-err"></div>
     <div class="acts"><button type="button" class="btn del" id="f-del" hidden>Sil</button><button type="button" class="btn" id="f-cancel">Vazgeç</button><button type="submit" class="btn pri">Kaydet</button></div>
   </form>

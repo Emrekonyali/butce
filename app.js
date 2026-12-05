@@ -58,6 +58,7 @@ function status(){
 window.addEventListener('online',()=>render());
 window.addEventListener('offline',()=>render());
 // ---------- computing ----------
+const mdiff=(a,b)=>{const[y1,m1]=a.split('-').map(Number),[y2,m2]=b.split('-').map(Number);return(y2-y1)*12+(m2-m1)};
 const activeRec=()=>S.rec.filter(r=>r.from<=ym&&(!r.to||ym<=r.to)).sort((a,b)=>(a.day||0)-(b.day||0));
 function totals(){
   const rec=activeRec();
@@ -104,10 +105,11 @@ function vRec(){
   if(!rec.length)return `<div class="empty">Her ay tekrarlanan gelir ve giderler burada durur: maaş, kira, faturalar, kredi taksidi.<br>Hızlı ekleyin:${quick}</div>`;
   const row=r=>{const p=S.paid[r.id];const inc=r.kind==='gelir';
     return `<div class="row">${inc?'<span style="width:26px"></span>':`<button class="chk ${p?'on':''}" data-pay="${esc(r.id)}" aria-label="${p?'Ödenmedi olarak işaretle':'Ödendi olarak işaretle'}">${p?'✓':''}</button>`}
-    <button class="t" data-ed="rec:${esc(r.id)}" style="border:0;background:none;text-align:left;padding:0"><div class="${p?'paidtxt':''}">${esc(r.title)}</div><div class="s">Ayın ${esc(r.day||1)}. günü · ${esc(r.cat)}${p&&who(p.by)?' · ödeyen '+esc(who(p.by)):''}</div></button>
+    <button class="t" data-ed="rec:${esc(r.id)}" style="border:0;background:none;text-align:left;padding:0"><div class="${p?'paidtxt':''}">${esc(r.title)}</div><div class="s">${r.inst?`Taksit ${mdiff(r.from,ym)+1}/${esc(r.n)} · `:''}Ayın ${esc(r.day||1)}. günü · ${esc(r.cat)}${p&&who(p.by)?' · ödeyen '+esc(who(p.by)):''}</div></button>
     <span class="amt ${inc?'in':''}">${inc?'+':''}${esc(fmt(r.amount))}</span></div>`};
-  const inc=rec.filter(r=>r.kind==='gelir'),exp=rec.filter(r=>r.kind==='gider');
-  return (inc.length?`<div class="day">Düzenli gelirler</div>${inc.map(row).join('')}`:'')+(exp.length?`<div class="day">Sabit giderler · kutucuğa dokunup ödendi işaretleyin</div>${exp.map(row).join('')}`:'')+`<div style="padding:4px 12px 14px">${quick}</div>`;
+  const inc=rec.filter(r=>r.kind==='gelir'),exp=rec.filter(r=>r.kind==='gider'&&!r.inst),ins=rec.filter(r=>r.inst);
+  const rest=ins.reduce((a,r)=>a+r.amount*Math.max(0,r.n-(mdiff(r.from,ym)+1)),0);
+  return (inc.length?`<div class="day">Düzenli gelirler</div>${inc.map(row).join('')}`:'')+(exp.length?`<div class="day">Sabit giderler · kutucuğa dokunup ödendi işaretleyin</div>${exp.map(row).join('')}`:'')+(ins.length?`<div class="day">Taksitler${rest?` · bu aydan sonra kalan ${esc(fmt(rest))}`:' · bu ay hepsinin son taksiti'}</div>${ins.map(row).join('')}`:'')+`<div style="padding:4px 12px 14px">${quick}</div>`;
 }
 function vCat(){
   const by={};S.tx.filter(t=>t.kind==='gider').forEach(t=>by[t.cat]=(by[t.cat]||0)+t.amount);
@@ -123,17 +125,21 @@ function vCat(){
 // ---------- form ----------
 let F={mode:'tx',id:null,kind:'gider',delArm:false};
 function fillCats(sel){$('f-cat').innerHTML=CATS[F.kind].map(c=>`<option ${c===sel?'selected':''}>${esc(c)}</option>`).join('')}
-function setKind(k,sel){F.kind=k;document.querySelectorAll('#f-kind button').forEach(b=>b.classList.toggle('on',b.dataset.k===k));fillCats(sel);$('f-title').placeholder=k==='gelir'?'Örn. Maaş, prim':'Örn. Migros alışverişi'}
-function setRec(on){$('f-rec').checked=on;$('dateBox').hidden=on;$('dayBox').hidden=!on}
+function setKind(k,sel){F.kind=k;if(k==='gelir'&&$('f-inst').checked)$('f-inst').checked=false;if($('instTog'))setTimeout(layout);document.querySelectorAll('#f-kind button').forEach(b=>b.classList.toggle('on',b.dataset.k===k));fillCats(sel);$('f-title').placeholder=k==='gelir'?'Örn. Maaş, prim':'Örn. Migros alışverişi'}
+function setRec(on){$('f-rec').checked=on;if(on)$('f-inst').checked=false;layout()}
+function setInst(on){$('f-inst').checked=on;if(on)$('f-rec').checked=false;layout()}
+function layout(){const r=$('f-rec').checked,i=$('f-inst').checked;$('dateBox').hidden=r||i;$('dayBox').hidden=!(r||i);$('instBox').hidden=!i;$('instHint').hidden=!i;$('instTog').hidden=F.kind==='gelir';$('amtLbl').textContent=i?'Toplam tutar (₺)':'Tutar (₺)';hint()}
+function hint(){if(!$('f-inst').checked)return;const t=parseAmt($('f-amt').value),n=parseInt($('f-n').value)||0,f=$('f-from').value||ym;$('instHint').textContent=t>0&&n>=2?`${n} taksit × ${fmt(Math.round(t/n*100)/100)} / ay · son taksit ${mName(shift(f,n-1))}`:'Toplam tutarı ve taksit sayısını girin.'}
 function openForm(o={}){
   F={mode:o.mode||'tx',id:o.id||null,kind:o.kind||'gider',delArm:false};
   $('f-h').textContent=o.id?'Kaydı düzenle':'Yeni kayıt';
   setKind(F.kind,o.cat);
-  $('f-amt').value=o.amount?String(o.amount).replace('.',','):'';
+  const amt0=o.inst?o.total:o.amount;$('f-amt').value=amt0?String(amt0).replace('.',','):'';
+  $('f-n').value=o.n||3;$('f-from').value=o.from||ym;
   $('f-title').value=o.title||'';
   $('f-date').value=o.date||(ym===today.slice(0,7)?today:ym+'-01');
   $('f-day').value=o.day||1;
-  setRec(F.mode==='rec');$('f-rec').disabled=!!o.id;
+  $('f-inst').checked=!!o.inst;$('f-rec').checked=F.mode==='rec'&&!o.inst;layout();$('f-rec').disabled=!!o.id;$('f-inst').disabled=!!o.id;
   $('f-del').hidden=!o.id;$('f-del').textContent='Sil';$('f-err').textContent='';
   $('ov').classList.add('open');
   if(!o.id&&!o.amount)setTimeout(()=>$('f-amt').focus(),50);
@@ -141,6 +147,8 @@ function openForm(o={}){
 const closeForm=()=>$('ov').classList.remove('open');
 $('f-kind').addEventListener('click',e=>{const b=e.target.closest('button');if(b)setKind(b.dataset.k)});
 $('f-rec').addEventListener('change',e=>setRec(e.target.checked));
+$('f-inst').addEventListener('change',e=>setInst(e.target.checked));
+['f-amt','f-n','f-from'].forEach(id=>$(id).addEventListener('input',hint));
 $('f-cancel').addEventListener('click',closeForm);
 $('ov').addEventListener('click',e=>{if(e.target.id==='ov')closeForm()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){closeForm();$('ov2').classList.remove('open')}});
@@ -148,9 +156,14 @@ $('form').addEventListener('submit',async e=>{
   e.preventDefault();
   const amount=parseAmt($('f-amt').value);
   if(!(amount>0)){$('f-err').textContent='Geçerli bir tutar girin, örn. 1.250 veya 349,90';return}
-  const rec=$('f-rec').checked,cat=$('f-cat').value,title=$('f-title').value.trim()||cat;
+  const rec=$('f-rec').checked,inst=$('f-inst').checked&&F.kind==='gider',cat=$('f-cat').value,title=$('f-title').value.trim()||cat;
+  const n=parseInt($('f-n').value)||0,from=/^\d{4}-\d{2}$/.test($('f-from').value)?$('f-from').value:ym;
+  if(inst&&!(n>=2&&n<=48)){$('f-err').textContent='Taksit sayısı 2 ile 48 arasında olmalı.';return}
   try{
-    if(rec){
+    if(inst){
+      const old=S.rec.find(r=>r.id===F.id);
+      await put('rec',F.id||uid(),{kind:'gider',inst:true,total:amount,n,amount:Math.round(amount/n*100)/100,title,cat,day:Math.min(31,Math.max(1,parseInt($('f-day').value)||1)),from,to:shift(from,n-1),by:old?old.by:S.me,at:Date.now()});
+    }else if(rec){
       const old=S.rec.find(r=>r.id===F.id);
       await put('rec',F.id||uid(),{kind:F.kind,amount,title,cat,day:Math.min(31,Math.max(1,parseInt($('f-day').value)||1)),from:old?old.from:ym,to:old&&old.to?old.to:null,by:S.me,at:Date.now()});
     }else{
@@ -165,7 +178,7 @@ $('f-del').addEventListener('click',async()=>{
   if(!F.delArm){F.delArm=true;$('f-del').textContent='Emin misiniz?';return}
   try{
     if(F.mode==='rec'){const r=S.rec.find(x=>x.id===F.id);
-      if(r&&r.from<ym){const{id,...rest}=r;await put('rec',id,{...rest,to:shift(ym,-1)})}else await del('rec',F.id);}
+      if(r&&r.from<ym&&!r.inst){const{id,...rest}=r;await put('rec',id,{...rest,to:shift(ym,-1)})}else await del('rec',F.id);}
     else await del('tx',F.id);
     closeForm();
   }catch(err){$('f-err').textContent='Silinemedi, tekrar deneyin.'}
