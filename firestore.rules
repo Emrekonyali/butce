@@ -1,0 +1,14 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Yalnızca bu iki e-posta adresiyle giriş yapanlar bütçeyi görebilir ve değiştirebilir.
+    // Aşağıdaki iki adresi kendi ve eşinizin e-postasıyla değiştirin (küçük harfle).
+    function aile() {
+      return request.auth != null
+        && request.auth.token.email in ['sizin@eposta.com', 'esiniz@eposta.com'];
+    }
+    match /{belge=**} {
+      allow read, write: if aile();
+    }
+  }
+}

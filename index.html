@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Ev Bütçemiz</title>
+<meta name="theme-color" content="#141517">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Bütçemiz">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<style>
+/* VOICE everyday money tool, calm and exact, for two people at home
+   IDEA a precision fuel gauge for the month: income is the full tank, fixed and variable spending drain it
+   PICTURE one long horizontal scale: fixed (dark), variable (orange), remaining (open), with a pointer at what's spent
+   COLOUR aluminium ground, black ink, orange pointer, green for income only
+   TYPE Geist 500 for figures + Geist for text
+   LAYOUT readout and scale on top, three figures under it, tabs + list below; phone stacks the same, + button fixed at the bottom */
+:root{color-scheme:light dark;--bg:light-dark(#e9eaec,#141517);--ink:light-dark(#111214,#f1f1f2);--mut:light-dark(#5d6168,#9a9ea6);--surf:light-dark(#ffffff,#1e2023);--line:light-dark(#d3d5d9,#2e3136);--acc:#ff4f00;--inc:light-dark(#0a7a45,#3ccf86);--fix:light-dark(#2b2d31,#c9cbd0);--open:light-dark(#f6f6f7,#262a2f)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip;padding-bottom:96px}
+.wrap{max-width:860px;margin:0 auto;padding:20px max(16px,env(safe-area-inset-left,0px)) 0 max(16px,env(safe-area-inset-right,0px))}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+h1{font-size:clamp(26px,5vw,34px);line-height:1.05;letter-spacing:-.02em;margin:0;font-weight:600}
+.month{display:flex;align-items:center;gap:4px;background:var(--surf);border:1px solid var(--line);border-radius:999px;padding:3px}
+.month b{font-weight:500;min-width:8.5em;text-align:center;white-space:nowrap}
+button{font:inherit;color:inherit;cursor:pointer}
+.ib{width:40px;height:40px;border-radius:50%;border:0;background:transparent;font-size:20px}
+.ib:hover{background:var(--bg)}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.gauge{margin-top:18px;background:var(--surf);border:1px solid var(--line);border-radius:18px;padding:20px}
+.lbl{color:var(--mut);font-size:14px}
+.big{font-size:clamp(40px,10vw,64px);font-weight:500;letter-spacing:-.03em;line-height:1.05;white-space:nowrap}
+.big.neg{color:var(--acc)}
+.scale{position:relative;margin:22px 0 8px;height:34px;border-radius:8px;background:var(--open);display:flex;overflow:hidden;border:1px solid var(--line)}
+.scale i{display:block;height:100%;transition:width .5s ease}
+.scale .f{background:var(--fix)}.scale .v{background:var(--acc)}
+.ticks{position:relative;height:18px;font-size:13px;color:var(--mut)}
+.ticks span{position:absolute;top:0;white-space:nowrap;transform:translateX(-50%)}
+.ticks span:first-child{transform:none}.ticks span:last-child{transform:translateX(-100%)}
+.figs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:16px}
+.fig{border-top:1px solid var(--line);padding-top:10px}
+.fig strong{display:block;font-size:clamp(17px,3.6vw,22px);font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dot{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:0}
+.note{margin-top:12px;font-size:14px;color:var(--mut)}
+.tabs{display:flex;gap:6px;margin:22px 0 12px;overflow-x:auto}
+.tabs button{border:1px solid var(--line);background:transparent;border-radius:999px;padding:9px 16px;min-height:44px;white-space:nowrap}
+.tabs button[aria-selected=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.list{background:var(--surf);border:1px solid var(--line);border-radius:18px;overflow:hidden}
+.day{padding:10px 16px 4px;font-size:13px;color:var(--mut);background:var(--open)}
+.row{display:flex;align-items:center;gap:12px;padding:12px 16px;border-top:1px solid var(--line);width:100%;background:transparent;border-left:0;border-right:0;border-bottom:0;text-align:left;min-height:56px}
+.row:first-child{border-top:0}
+.day+.row{border-top:0}
+button.row:hover{background:var(--open)}
+.row .t{flex:1}
+.row .t div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row .s{font-size:13px;color:var(--mut)}
+.amt{font-weight:500;white-space:nowrap;font-variant-numeric:tabular-nums}
+.amt.in{color:var(--inc)}
+.chk{width:26px;height:26px;border-radius:7px;border:2px solid var(--line);display:grid;place-items:center;flex:none;background:transparent;padding:0}
+.chk.on{background:var(--inc);border-color:var(--inc);color:#fff}
+.paidtxt{text-decoration:line-through;color:var(--mut)}
+.bar{height:8px;border-radius:4px;background:var(--open);margin-top:6px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--acc)}
+.bar i.ok{background:var(--fix)}
+.empty{padding:28px 18px;text-align:center;color:var(--mut)}
+.chips{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:12px}
+.chip{border:1px solid var(--line);background:var(--bg);border-radius:999px;padding:8px 14px;min-height:40px}
+.fab{position:fixed;left:50%;transform:translateX(-50%);bottom:max(18px,env(safe-area-inset-bottom,0px));background:var(--acc);color:#fff;border:0;border-radius:999px;padding:0 28px;height:56px;font-size:17px;font-weight:600;box-shadow:0 6px 18px rgba(255,79,0,.35);z-index:5}
+.ov{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;align-items:flex-end;justify-content:center;z-index:10}
+.ov.open{display:flex}
+.sheet{background:var(--surf);width:100%;max-width:520px;border-radius:20px 20px 0 0;padding:18px 18px max(18px,env(safe-area-inset-bottom,0px));max-height:92%;overflow:auto}
+@media(min-width:640px){.ov{align-items:center}.sheet{border-radius:20px}}
+.sheet h2{margin:0 0 12px;font-size:22px;font-weight:600}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:4px;background:var(--bg);padding:4px;border-radius:12px}
+.seg button{border:0;background:transparent;border-radius:9px;min-height:42px;font-weight:500}
+.seg button.on{background:var(--surf);box-shadow:0 1px 3px rgba(0,0,0,.15)}
+.seg button.on[data-k=gelir]{color:var(--inc)}
+label{display:block;font-size:14px;color:var(--mut);margin-top:14px}
+input,select{display:block;width:100%;margin-top:6px;font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:11px 12px;min-height:46px}
+#f-amt{font-size:28px;font-weight:500}
+.rowf{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.tog{display:flex;align-items:center;gap:10px;color:var(--ink);font-size:16px;margin-top:16px}
+.tog input{width:22px;height:22px;min-height:0;margin:0;accent-color:var(--acc)}
+.acts{display:flex;gap:10px;margin-top:20px}
+.btn{flex:1;min-height:48px;border-radius:12px;border:1px solid var(--line);background:transparent;font-weight:500}
+.btn.pri{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.btn.del{flex:none;padding:0 16px;color:var(--acc)}
+.err{color:var(--acc);font-size:14px;min-height:20px;margin-top:8px}
+.sync{margin-top:12px;font-size:14px;color:var(--mut);display:flex;align-items:center;gap:8px}
+.sync::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--inc)}
+.sync.off::before{background:var(--acc)}
+.sync[hidden]{display:none}
+.banner{margin-top:14px;font-size:14px;padding:10px 14px;border-radius:12px;background:var(--surf);border:1px solid var(--line);display:none}
+@media(max-width:520px){.figs{grid-template-columns:1fr 1fr 1fr;gap:8px}.fig .lbl{font-size:13px}.month b{min-width:7em}}
+@media(prefers-reduced-motion:reduce){.scale i{transition:none}}
+.login{max-width:420px;margin:8vh auto 0;background:var(--surf);border:1px solid var(--line);border-radius:18px;padding:22px}
+.login h1{margin-bottom:6px}
+.login p{color:var(--mut);margin:0 0 6px}
+.link{border:0;background:none;color:var(--mut);text-decoration:underline;padding:8px 0;min-height:40px}
+.hdr-r{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<div class="wrap" id="loginWrap" hidden>
+  <form class="login" id="lform" autocomplete="on">
+    <h1>Ev Bütçemiz</h1>
+    <p id="l-sub">Ortak bütçenize giriş yapın.</p>
+    <div id="l-nameBox" hidden><label for="l-name">Adınız</label><input id="l-name" autocomplete="given-name" maxlength="30" placeholder="Örn. Emre"></div>
+    <label for="l-email">E-posta</label><input id="l-email" type="email" autocomplete="email" required>
+    <label for="l-pass">Şifre (en az 6 karakter)</label><input id="l-pass" type="password" autocomplete="current-password" required minlength="6">
+    <div class="err" id="l-err"></div>
+    <div class="acts"><button type="submit" class="btn pri" id="l-go">Giriş yap</button></div>
+    <button type="button" class="link" id="l-switch">Hesabım yok, oluştur</button><br>
+    <button type="button" class="link" id="l-reset">Şifremi unuttum</button>
+  </form>
+</div>
+<div class="wrap" id="setupWrap" hidden><div class="login"><h1>Kurulum eksik</h1><p>config.js dosyasına Firebase bilgilerinizi yapıştırın. Adımlar KURULUM.md dosyasında.</p></div></div>
+
+<div class="wrap" id="appWrap" hidden>
+<header>
+  <h1>Ev Bütçemiz</h1>
+  <div class="hdr-r"><div class="month"><button class="ib" id="prev" aria-label="Önceki ay">‹</button><b id="mlabel">…</b><button class="ib" id="next" aria-label="Sonraki ay">›</button></div><button class="link" id="logout">Çıkış</button></div>
+</header>
+<div class="sync" id="sync" hidden></div>
+<div class="banner" id="banner"></div>
+<section class="gauge" aria-label="Ay özeti">
+  <div class="lbl" id="leftlbl">Bu ay kalan</div>
+  <div class="big" id="left">₺0</div>
+  <div class="scale" id="scale" role="img" aria-label="Gelirin ne kadarı harcandı"><i class="f" id="sf"></i><i class="v" id="sv"></i></div>
+  <div class="ticks" id="ticks"></div>
+  <div class="figs">
+    <div class="fig"><span class="lbl"><span class="dot" style="background:var(--inc)"></span>Gelir</span><strong id="gIn">₺0</strong></div>
+    <div class="fig"><span class="lbl"><span class="dot" style="background:var(--fix)"></span>Sabit gider</span><strong id="gFix">₺0</strong></div>
+    <div class="fig"><span class="lbl"><span class="dot" style="background:var(--acc)"></span>Değişken</span><strong id="gVar">₺0</strong></div>
+  </div>
+  <div class="note" id="gNote"></div>
+</section>
+<div class="tabs" role="tablist">
+  <button role="tab" data-t="tx" aria-selected="true">Hareketler</button>
+  <button role="tab" data-t="rec" aria-selected="false">Sabitler</button>
+  <button role="tab" data-t="cat" aria-selected="false">Kategoriler</button>
+</div>
+<div class="list" id="view"></div>
+</div>
+<button class="fab" id="fab" hidden>+ Ekle</button>
+
+<div class="ov" id="ov">
+  <form class="sheet" id="form" autocomplete="off">
+    <h2 id="f-h">Yeni kayıt</h2>
+    <div class="seg" id="f-kind"><button type="button" data-k="gider" class="on">Gider</button><button type="button" data-k="gelir">Gelir</button></div>
+    <label for="f-amt">Tutar (₺)</label>
+    <input id="f-amt" inputmode="decimal" placeholder="0">
+    <label for="f-title">Açıklama</label>
+    <input id="f-title" placeholder="Örn. Migros alışverişi" maxlength="60">
+    <div class="rowf">
+      <div><label for="f-cat">Kategori</label><select id="f-cat"></select></div>
+      <div id="dateBox"><label for="f-date">Tarih</label><input id="f-date" type="date"></div>
+      <div id="dayBox" hidden><label for="f-day">Ayın kaçında</label><input id="f-day" type="number" min="1" max="31" inputmode="numeric"></div>
+    </div>
+    <label class="tog"><input type="checkbox" id="f-rec"> Sabit, her ay tekrarlanır</label>
+    <div class="err" id="f-err"></div>
+    <div class="acts"><button type="button" class="btn del" id="f-del" hidden>Sil</button><button type="button" class="btn" id="f-cancel">Vazgeç</button><button type="submit" class="btn pri">Kaydet</button></div>
+  </form>
+</div>
+
+<div class="ov" id="ov2">
+  <form class="sheet" id="bform" autocomplete="off">
+    <h2 id="b-h">Aylık limit</h2>
+    <label for="b-amt">Limit (₺). Boş bırakırsanız limit kalkar.</label>
+    <input id="b-amt" inputmode="decimal" placeholder="Örn. 8.000">
+    <div class="err" id="b-err"></div>
+    <div class="acts"><button type="button" class="btn" id="b-x">Vazgeç</button><button type="submit" class="btn pri">Kaydet</button></div>
+  </form>
+</div>
+
+<script type="module" src="app.js"></script>
+</body>
+</html>
